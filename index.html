@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agente de Anúncios · ArznStoreSP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #121212;
+    --bg-card: #1b1b1b;
+    --border: #2c2c2c;
+    --orange: #FF6B00;
+    --orange-dim: #e8520a;
+    --text: #f3f3f0;
+    --text-dim: #a3a39d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  header { margin-bottom: 28px; }
+  header .eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--orange);
+    font-weight: 700;
+  }
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    margin: 6px 0 4px;
+    letter-spacing: -0.01em;
+  }
+  header p { color: var(--text-dim); margin: 0; font-size: 14px; }
+
+  .command-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 20px;
+  }
+  .command-box textarea {
+    width: 100%;
+    min-height: 78px;
+    background: #0f0f0f;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    padding: 12px 14px;
+    resize: vertical;
+  }
+  .command-box textarea:focus { outline: 2px solid var(--orange); border-color: transparent; }
+  .command-box .hint { font-size: 12px; color: var(--text-dim); margin: 8px 0 14px; }
+
+  button.generate {
+    background: var(--orange);
+    color: #0f0f0f;
+    border: none;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 12px 22px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  button.generate:hover { background: var(--orange-dim); }
+  button.generate:disabled { background: #444; color: #999; cursor: not-allowed; }
+
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid #0f0f0f33;
+    border-top-color: #0f0f0f;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  .loading .spinner { display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error-box {
+    background: #2a1414;
+    border: 1px solid #5c2323;
+    color: #ffb4b4;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    margin-bottom: 18px;
+    display: none;
+  }
+
+  .result-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 14px;
+    display: none;
+  }
+  .result-card.show { display: block; animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .field-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--orange);
+    font-weight: 700;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .field-content {
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--text);
+    white-space: pre-wrap;
+    margin-bottom: 16px;
+  }
+  .field-content:last-child { margin-bottom: 0; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    background: #262117;
+    border: 1px solid #3a2f1a;
+    color: #ffd9ab;
+    font-size: 12.5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  .copy-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .copy-btn:hover { border-color: var(--orange); color: var(--orange); }
+  .copy-btn.copied { color: var(--orange); border-color: var(--orange); }
+
+  .config-toggle {
+    font-size: 12px;
+    color: var(--text-dim);
+    text-decoration: underline;
+    cursor: pointer;
+    margin-top: -4px;
+    margin-bottom: 16px;
+    display: inline-block;
+  }
+  .config-box {
+    display: none;
+    margin-bottom: 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .config-box.show { display: block; }
+  .config-box label { font-size: 12px; color: var(--text-dim); display: block; margin-bottom: 6px; }
+  .config-box input {
+    width: 100%;
+    background: #0f0f0f;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">ArznStoreSP · Automação</div>
+    <h1>Agente de Anúncios Shopee</h1>
+    <p>Descreva o produto em uma frase e receba título, descrição e SEO prontos para colar.</p>
+  </header>
+
+  <span class="config-toggle" id="configToggle">Configurar endereço do servidor (Render)</span>
+  <div class="config-box" id="configBox">
+    <label for="backendUrl">URL do backend (ex: https://seu-app.onrender.com)</label>
+    <input type="text" id="backendUrl" placeholder="https://seu-app.onrender.com">
+  </div>
+
+  <div class="command-box">
+    <textarea id="comando" placeholder="Ex: caneca personalizada tema Tibia, estampa de Knight, cerâmica 325ml"></textarea>
+    <div class="hint">Quanto mais detalhes (material, tema, tamanho), melhor o resultado.</div>
+    <button class="generate" id="generateBtn">
+      <span class="spinner"></span>
+      <span id="btnLabel">Gerar anúncio</span>
+    </button>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div class="result-card" id="resultCard">
+    <div class="field-label">
+      Título
+      <button class="copy-btn" data-copy="titulo">Copiar</button>
+    </div>
+    <div class="field-content" id="outTitulo"></div>
+
+    <div class="field-label">
+      Descrição
+      <button class="copy-btn" data-copy="descricao">Copiar</button>
+    </div>
+    <div class="field-content" id="outDescricao"></div>
+
+    <div class="field-label">
+      Palavras-chave
+      <button class="copy-btn" data-copy="palavrasChave">Copiar</button>
+    </div>
+    <div class="field-content chips" id="outPalavras"></div>
+
+    <div class="field-label" style="margin-top:16px;">
+      Tags
+      <button class="copy-btn" data-copy="tags">Copiar</button>
+    </div>
+    <div class="field-content chips" id="outTags"></div>
+  </div>
+</div>
+
+<script>
+  const configToggle = document.getElementById('configToggle');
+  const configBox = document.getElementById('configBox');
+  const backendUrlInput = document.getElementById('backendUrl');
+  const generateBtn = document.getElementById('generateBtn');
+  const btnLabel = document.getElementById('btnLabel');
+  const comandoInput = document.getElementById('comando');
+  const errorBox = document.getElementById('errorBox');
+  const resultCard = document.getElementById('resultCard');
+
+  const savedUrl = localStorage.getItem('agenteShopeeBackendUrl');
+  if (savedUrl) backendUrlInput.value = savedUrl;
+
+  configToggle.addEventListener('click', () => configBox.classList.toggle('show'));
+  backendUrlInput.addEventListener('change', () => {
+    localStorage.setItem('agenteShopeeBackendUrl', backendUrlInput.value.trim());
+  });
+
+  let lastResult = null;
+
+  function showError(msg) {
+    errorBox.textContent = msg;
+    errorBox.style.display = 'block';
+  }
+  function hideError() {
+    errorBox.style.display = 'none';
+  }
+  function setLoading(loading) {
+    generateBtn.disabled = loading;
+    generateBtn.classList.toggle('loading', loading);
+    btnLabel.textContent = loading ? 'Gerando…' : 'Gerar anúncio';
+  }
+
+  async function gerar() {
+    const comando = comandoInput.value.trim();
+    const backendUrl = backendUrlInput.value.trim().replace(/\/$/, '');
+
+    hideError();
+
+    if (!comando || comando.length < 3) {
+      showError('Escreva uma descrição do produto antes de gerar.');
+      return;
+    }
+    if (!backendUrl) {
+      showError('Configure a URL do backend (Render) acima antes de gerar.');
+      configBox.classList.add('show');
+      return;
+    }
+
+    setLoading(true);
+    resultCard.classList.remove('show');
+
+    try {
+      const resp = await fetch(`${backendUrl}/api/generate-anuncio`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ comando }),
+      });
+
+      const data = await resp.json();
+
+      if (!resp.ok) {
+        showError(data.error || 'Não foi possível gerar o anúncio. Tente novamente.');
+        setLoading(false);
+        return;
+      }
+
+      lastResult = data;
+      document.getElementById('outTitulo').textContent = data.titulo || '—';
+      document.getElementById('outDescricao').textContent = data.descricao || '—';
+
+      const palavrasEl = document.getElementById('outPalavras');
+      palavrasEl.innerHTML = '';
+      (data.palavrasChave || []).forEach((p) => {
+        const span = document.createElement('span');
+        span.className = 'chip';
+        span.textContent = p;
+        palavrasEl.appendChild(span);
+      });
+
+      const tagsEl = document.getElementById('outTags');
+      tagsEl.innerHTML = '';
+      (data.tags || []).forEach((t) => {
+        const span = document.createElement('span');
+        span.className = 'chip';
+        span.textContent = t.startsWith('#') ? t : `#${t}`;
+        tagsEl.appendChild(span);
+      });
+
+      resultCard.classList.add('show');
+    } catch (err) {
+      showError('Erro de conexão com o servidor. Verifique a URL do backend e sua internet.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  generateBtn.addEventListener('click', gerar);
+  comandoInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) gerar();
+  });
+
+  document.querySelectorAll('.copy-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (!lastResult) return;
+      const field = btn.dataset.copy;
+      let text = '';
+      if (field === 'palavrasChave' || field === 'tags') {
+        const arr = lastResult[field] || [];
+        text = field === 'tags'
+          ? arr.map((t) => (t.startsWith('#') ? t : `#${t}`)).join(' ')
+          : arr.join(', ');
+      } else {
+        text = lastResult[field] || '';
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = 'Copiado!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'Copiar'; btn.classList.remove('copied'); }, 1500);
+      } catch (e) {
+        showError('Não foi possível copiar automaticamente. Selecione o texto manualmente.');
+      }
+    });
+  });
+</script>
+</body>
+</html>
